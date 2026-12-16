@@ -94,6 +94,7 @@ const S = {
   sugar: ["Sugar", "Gula"],
   fat: ["Fat", "Lemak"],
   carbs: ["Carbohydrate", "Karbohidrat"],
+  calNote: ["General guide for adults. Your doctor or dietitian may set a different target for you.", "Panduan umum untuk orang dewasa. Doktor atau pakar diet anda mungkin menetapkan sasaran berbeza."],
   saltNote: ["2,000 mg sodium ≈ 1 teaspoon of salt", "2,000 mg natrium ≈ 1 sudu teh garam"],
   sugarNote: ["Total sugar, including natural sugar in fruit and milk", "Jumlah gula, termasuk gula semula jadi dalam buah dan susu"],
   carbsNote: ["Guide: 60–75 g per main meal, 15 g per snack. Rice, noodles, bread, kuih, fruit and milk all count. Don't skip carbs.", "Panduan: 60–75 g setiap hidangan utama, 15 g setiap snek. Nasi, mi, roti, kuih, buah dan susu semuanya dikira. Jangan tinggalkan karbohidrat."],

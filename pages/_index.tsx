@@ -44,7 +44,7 @@ export default function HomePage() {
             <p className="t-bodystrong c-text">{t("todaysLimits")}</p>
             <p className="t-caption c-muted" style={{ overflow: "hidden", textOverflow: "ellipsis" }}>{conditionLabel(profile, lang)}</p>
           </div>
-          <ProgressBar label={t("calories")} value={totals.calories} limit={LIMITS.calories} unit="kcal" />
+          <ProgressBar label={t("calories")} value={totals.calories} limit={LIMITS.calories} unit="kcal" note={t("calNote")} />
           <ProgressBar label={t("salt")} value={totals.sodium} limit={LIMITS.sodium} unit="mg" note={t("saltNote")} />
           <ProgressBar label={t("sugar")} value={totals.sugar} limit={LIMITS.sugar} unit="g" note={t("sugarNote")} />
           {profile.diabetes && <ProgressBar label={t("carbs")} value={totals.carbs} limit={LIMITS.carbs} unit="g" note={t("carbsNote")} />}
