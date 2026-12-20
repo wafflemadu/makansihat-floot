@@ -151,6 +151,20 @@ const S = {
   t_carbs2: ["• Don't skip carbs: choose wholegrain or a smaller portion", "• Jangan tinggalkan karbohidrat: pilih bijirin penuh atau bahagian lebih kecil"],
   t_satfat: ["• Less santan, ghee, fried food and processed meat", "• Kurangkan santan, minyak sapi, makanan bergoreng dan daging proses"],
   t_good1: ["• Add ulam or vegetables", "• Tambah ulam atau sayur"], t_good2: ["• Go easy on the sambal kicap", "• Kurangkan sambal kicap"],
+  t_salt3: ["• Skip extra soy sauce, ketchup or salty sides", "• Elakkan kicap, sos atau lauk masin tambahan"],
+  t_sugar3: ["• Ask for kurang manis", "• Minta kurang manis"],
+  t_sugar4: ["• Ask for less syrup, or choose plain water", "• Minta kurang sirap, atau pilih air kosong"],
+  t_sugar5: ["• No added sugar, honey or condensed milk", "• Jangan tambah gula, madu atau susu pekat"],
+  t_sugar6: ["• Have a smaller piece, with plain water", "• Ambil bahagian lebih kecil, dengan air kosong"],
+  t_fat3: ["• Choose grilled, steamed or soup, not fried", "• Pilih bakar, kukus atau sup, bukan goreng"],
+  t_snack1: ["• Keep it to 1 small piece as a snack", "• Hadkan kepada 1 keping kecil sebagai snek"],
+  t_snack2: ["• Fruit is a better snack choice", "• Buah ialah pilihan snek yang lebih baik"],
+  t_drink1: ["• Keep your drinks without sugar", "• Kekalkan minuman tanpa gula"],
+  t_veg1: ["• Eat it with a moderate portion of rice and lean protein", "• Makan bersama nasi secukupnya dan protein tanpa lemak"],
+  t_water: ["• Drink plain water with your meal", "• Minum air kosong bersama makanan"],
+  t_noData: ["• Check the food label if there is one, or eat a smaller portion", "• Semak label makanan jika ada, atau makan bahagian lebih kecil"],
+  rNoData: ["No data for {n}, so we can't confirm it's a good choice.", "Tiada data {n}, jadi kami tidak dapat pastikan ia pilihan yang baik."],
+  and: [" and ", " dan "],
   scanMeal: ["Scan meal", "Imbas makanan"],
   placeMeal: ["Place your meal inside the box", "Letakkan makanan anda dalam kotak"],
   scanDemo: ["DEMO: the result is preset. No real photo recognition.", "DEMO: keputusan telah ditetapkan. Tiada pengecaman foto sebenar."],
@@ -452,9 +466,48 @@ export const amounts = (f: Food, servings: number): Record<Nut, number> => ({
   carbs: f.carbsG * servings,
 });
 const NUT_WORD: Record<Nut, Key> = { calories: "n_calories", sodium: "n_salt", sugar: "n_sugar", satFat: "n_satfat", fat: "n_fat", carbs: "n_carbs" };
-const NUT_TIPS: Record<Nut, Key[]> = {
-  sodium: ["t_salt1", "t_salt2"], sugar: ["t_sugar1", "t_sugar2"], satFat: ["t_satfat", "t_fat1"], fat: ["t_fat1", "t_fat2"], calories: ["t_cal1"], carbs: ["t_carbs2", "t_carbs1"],
-};
+// Food groups for food-specific tips and the snack carb guide (tester feedback, 20 Dec 2026).
+const SNACK_FOODS = ["Curry puff", "Banana fritters", "Fried spring roll", "Fresh spring roll", "Doughnut", "Apam balik", "Kuih seri muka"];
+const DRINKS = ["Teh tarik", "Rose syrup drink", "Plain tea (no sugar)"];
+const RICE_NOODLE = ["Nasi lemak", "Mi goreng mamak", "Chicken rice (roasted chicken)", "Char kuey teow", "Nasi kerabu (set)", "Curry mee", "Nasi ayam penyet", "Lor mai kai"];
+const SAMBAL = ["Nasi lemak", "Nasi ayam penyet", "Nasi kerabu (set)", "Mi goreng mamak"];
+const FRIED = ["Fried chicken", "Nasi ayam penyet", "Banana fritters", "Fried spring roll", "Doughnut", "Curry puff", "Roti canai", "Mi goreng mamak", "Char kuey teow"];
+const VEG = ["Mixed vegetables"];
+/** Kuih and fried snacks use the 15 g snack carb guide whatever meal they are logged under. */
+export const isSnackFood = (f: Food) => SNACK_FOODS.includes(f.name);
+
+/** Tips that fit this nutrient AND this food (no "less rice" for a doughnut, no "teh tarik" for oats). */
+function tipsFor(k: Nut, f: Food): Key[] {
+  const n = f.name, snack = SNACK_FOODS.includes(n), drink = DRINKS.includes(n);
+  switch (k) {
+    case "sodium":
+      return SAMBAL.includes(n) ? ["t_salt1", "t_salt2"] : ["t_salt2", "t_salt3"];
+    case "sugar":
+      if (n === "Teh tarik") return ["t_sugar2", "t_sugar3"];
+      if (n === "Rose syrup drink") return ["t_sugar4"];
+      if (n === "Oats with banana") return ["t_sugar5"];
+      return snack ? ["t_snack1", "t_snack2"] : ["t_sugar6"];
+    case "satFat":
+      return n === "Fried chicken" || n === "Nasi ayam penyet" ? ["t_fat1", "t_satfat"] : ["t_satfat", ...(FRIED.includes(n) ? (["t_fat3"] as Key[]) : [])];
+    case "fat":
+      if (n === "Fried chicken" || n === "Nasi ayam penyet") return ["t_fat1", "t_fat2"];
+      return FRIED.includes(n) ? ["t_fat3", "t_fat2"] : ["t_fat2"];
+    case "calories":
+      return snack ? ["t_snack1"] : ["t_cal1"];
+    case "carbs":
+      if (snack) return ["t_snack1", "t_snack2"];
+      if (drink) return ["t_sugar6"];
+      return RICE_NOODLE.includes(n) ? ["t_carbs2", "t_carbs1"] : ["t_carbs2", "t_cal1"];
+  }
+}
+function goodTips(f: Food): Key[] {
+  const n = f.name;
+  if (DRINKS.includes(n)) return ["t_drink1"];
+  if (VEG.includes(n)) return ["t_veg1"];
+  if (SNACK_FOODS.includes(n)) return ["t_snack1"];
+  if (SAMBAL.includes(n)) return ["t_good1", "t_good2"];
+  return ["t_good1", "t_water"];
+}
 
 export const hasDiabetes = (p?: Profile) => !!p?.diabetes;
 const keysFor = (p?: Profile): Nut[] => (hasDiabetes(p) ? ["sodium", "sugar", "satFat", "fat", "calories", "carbs"] : ["sodium", "sugar", "satFat", "fat", "calories"]);
@@ -485,7 +538,8 @@ export const CARB_GUIDE = { main: 75, snack: 15 };
 export function mealCheck(f: Food, servings: number, today: Record<Nut, number>, profile?: Profile, mealType?: MealType) {
   const a = amounts(f, servings);
   const keys = keysFor(profile);
-  const carbGuide = mealType === "Snack" ? CARB_GUIDE.snack : CARB_GUIDE.main;
+  const isSnack = mealType === "Snack" || isSnackFood(f);
+  const carbGuide = isSnack ? CARB_GUIDE.snack : CARB_GUIDE.main;
   const shares = keys
     .map((k) => {
       const s = a[k] / LIMITS[k];
@@ -496,31 +550,42 @@ export function mealCheck(f: Food, servings: number, today: Record<Nut, number>,
     .sort((x, y) => y.s - x.s);
   const overDay = keys.find((k) => today[k] + a[k] > LIMITS[k]);
   const top = shares[0];
-  const verdict: Verdict = top.s > 0.5 || overDay ? "avoid" : top.s > 0.35 ? "less" : "good";
-  return { verdict, shares, overDay, amounts: a, carbGuide, isSnack: mealType === "Snack" };
+  // No data for sugar or saturated fat: we can't confirm the food is Good, so it is at least Eat less.
+  const missing: Nut[] = [...(f.sugarG == null ? (["sugar"] as Nut[]) : []), ...(f.satFatG == null ? (["satFat"] as Nut[]) : [])];
+  let verdict: Verdict = top.s > 0.5 || overDay ? "avoid" : top.s > 0.35 ? "less" : "good";
+  if (verdict === "good" && missing.length) verdict = "less";
+  return { verdict, shares, overDay, missing, amounts: a, carbGuide, isSnack };
 }
 
-/** The reasons and tips shown on the Meal check screen. */
-export function explain(check: ReturnType<typeof mealCheck>, t: ReturnType<typeof useT>) {
+/** The reasons and tips shown on the Meal check screen. Up to 3 reasons, so a carb warning is not hidden. */
+export function explain(check: ReturnType<typeof mealCheck>, t: ReturnType<typeof useT>, f: Food) {
   const reasons: string[] = [];
   let tips: Key[] = [];
   if (check.overDay) {
     reasons.push(t("rOver", { n: t(NUT_WORD[check.overDay]) }));
-    tips.push(...NUT_TIPS[check.overDay]);
+    tips.push(...tipsFor(check.overDay, f));
   }
-  for (const s of check.shares) {
-    if (reasons.length >= 2 || s.s <= 0.35) break;
+  // Over the per-meal carb guide is listed first so it is never cut off (e.g. Nasi ayam penyet).
+  const ordered = [...check.shares].sort((x, y) => Number(y.k === "carbs" && y.s > 0.35) - Number(x.k === "carbs" && x.s > 0.35));
+  for (const s of ordered) {
+    if (reasons.length >= 3 || s.s <= 0.35) break;
     if (s.k === check.overDay) continue;
     reasons.push(
-      s.k === "carbs" && s.s <= 0.5
+      s.k === "carbs"
         ? t("rCarbMeal", { g: Math.round(check.amounts.carbs), max: check.carbGuide, m: t(check.isSnack ? "n_snackMeal" : "n_mainMeal") })
         : t("rHigh", { n: t(NUT_WORD[s.k]), p: Math.round(s.s * 100) }),
     );
-    tips.push(...NUT_TIPS[s.k]);
+    tips.push(...tipsFor(s.k, f));
+  }
+  if (check.missing.length && reasons.length < 3) {
+    reasons.push(t("rNoData", { n: check.missing.map((k) => t(NUT_WORD[k])).join(t("and")) }));
+    const had = tips.length;
+    tips.push("t_noData");
+    if (!had) tips.push(...goodTips(f).filter((k) => k !== "t_good2"));
   }
   if (!reasons.length) {
     reasons.push(t("rGood1"), t("rGood2"));
-    tips = ["t_good1", "t_good2"];
+    tips = goodTips(f);
   }
   return { reasons, tips: Array.from(new Set(tips)).slice(0, 3) };
 }

@@ -30,7 +30,7 @@ export default function ResultPage() {
   const ordered = chronological(meals).filter((m) => m.date === today);
   const before = viewId ? ordered.slice(0, Math.max(0, ordered.findIndex((m) => m.id === viewId))) : ordered;
   const check = mealCheck(food, portion, dayTotals(before, foods, today), profiles[0], type);
-  const { reasons, tips } = explain(check, t);
+  const { reasons, tips } = explain(check, t, food);
   const v = VERDICT[check.verdict];
   // The BM Eat less and Avoid frames use tighter spacing (gaps 6, padding 4/6) to fit the longer BM text.
   const tight = lang === "ms" && check.verdict !== "good";
