@@ -214,6 +214,7 @@ const S = {
   langName: ["English", "Bahasa Melayu"],
   uploadReport: ["Upload health report", "Muat naik laporan kesihatan"],
   demoOnly: ["Demo only", "Demo sahaja"],
+  aiRead: ["Read by AI", "Dibaca oleh AI"],
   about: ["About & disclaimer", "Tentang & penafian"],
   notMedical: ["Not medical advice", "Bukan nasihat perubatan"],
   logOut: ["Log out", "Log keluar"],

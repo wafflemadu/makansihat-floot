@@ -56,7 +56,7 @@ export default function ProfilePage() {
           <Row title={t("myConditions")} sub={condText} to="/profile/new" />
           <Row title={t("reminders")} sub={t("remindersSub")} to="/reminders" />
           <Row title={t("language")} sub={t("langName")} onClick={() => setLang(lang === "ms" ? "en" : "ms")} />
-          <Row title={t("uploadReport")} sub={t("demoOnly")} to="/report" />
+          <Row title={t("uploadReport")} sub={t("aiRead")} to="/report" />
           <Row title={t("about")} sub={t("notMedical")} to="/disclaimer?from=profile" />
         </div>
 
