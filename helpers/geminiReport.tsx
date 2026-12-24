@@ -1,7 +1,9 @@
 // Server-only: asks Google Gemini to READ the numbers printed on a health check report (photo or PDF).
-// The key is read from the GEMINI_API_KEY secret; it is never sent to the browser or logged.
+// The key is read from the GEMINI_API_KEY secret (in helpers/geminiCall); it is never sent to the browser or logged.
 // Gemini only copies numbers. Whether a reading is High or Normal is decided by our own rules
 // (helpers/reportRules.tsx), not by the AI. The report is not stored by MakanSihat.
+
+import { callGemini } from "./geminiCall";
 
 export type ReportReadings = {
   bp: { sys: number; dia: number } | null;
@@ -11,9 +13,6 @@ export type ReportReadings = {
   ldl: number | null; // mmol/L
 };
 export type ReportResult = { ok: true; isReport: boolean; readings: ReportReadings } | { ok: false; reason: "busy" | "error" };
-
-// Same models as the food scan: a busy or missing model falls through to the next one.
-const MODELS = ["gemini-3.5-flash-lite", "gemini-flash-latest"];
 
 const num = { type: "NUMBER", nullable: true };
 const RESPONSE_SCHEMA = {
@@ -67,38 +66,19 @@ function normalise(p: any): ReportReadings {
 }
 
 export async function readHealthReport(fileBase64: string, mimeType: string): Promise<ReportResult> {
-  const key = (process.env.GEMINI_API_KEY ?? "").trim();
-  if (!key) return { ok: false, reason: "error" };
   const body = JSON.stringify({
     contents: [{ role: "user", parts: [{ text: PROMPT }, { inline_data: { mime_type: mimeType, data: fileBase64 } }] }],
     generationConfig: { temperature: 0, responseMimeType: "application/json", responseSchema: RESPONSE_SCHEMA },
   });
-
-  let busy = false;
-  for (const model of MODELS) {
-    try {
-      const res = await fetch(`https://generativelanguage.googleapis.com/v1beta/models/${model}:generateContent`, {
-        method: "POST",
-        headers: { "content-type": "application/json", "x-goog-api-key": key },
-        body,
-        signal: AbortSignal.timeout(40000),
-      });
-      if (res.status === 429 || res.status === 503) {
-        busy = true;
-        console.error(`Gemini report ${model} busy ${res.status}`);
-        continue;
-      }
-      if (!res.ok) {
-        console.error(`Gemini report ${model} answered ${res.status}`);
-        continue;
-      }
-      const data: any = await res.json();
-      const text: string = data?.candidates?.[0]?.content?.parts?.map((x: any) => x.text ?? "").join("") ?? "";
-      const parsed = JSON.parse(text);
-      return { ok: true, isReport: parsed.isReport !== false, readings: normalise(parsed) };
-    } catch (e) {
-      console.error(`Gemini report ${model} failed`, e instanceof Error ? e.message : e);
-    }
+  // Same models, retries and free-tier quota as the food scan (helpers/geminiCall.tsx).
+  const call = await callGemini("report", () => body, 25000);
+  if (!call.ok) return { ok: false, reason: call.busy ? "busy" : "error" };
+  try {
+    const text: string = call.data?.candidates?.[0]?.content?.parts?.map((x: any) => x.text ?? "").join("") ?? "";
+    const parsed = JSON.parse(text);
+    return { ok: true, isReport: parsed.isReport !== false, readings: normalise(parsed) };
+  } catch (e) {
+    console.error(`Gemini report ${call.model} gave an unreadable answer`, e instanceof Error ? e.message : e);
+    return { ok: false, reason: "error" };
   }
-  return { ok: false, reason: busy ? "busy" : "error" };
 }
